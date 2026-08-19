@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <title>Card Scanner</title>
+  <style>
+    :root {
+      --bg: #0b1016;
+      --panel: #121926;
+      --panel-2: #182233;
+      --line: #26324a;
+      --text: #e7ecf5;
+      --muted: #8592a8;
+      --accent: #3ee6c4;
+      --accent-dim: #1c6e5e;
+      --warn: #ff6b6b;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+      --sans: -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      min-height: 100vh;
+    }
+
+    .shell {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+
+    .head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 22px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .head h1 {
+      font-size: 19px;
+      font-weight: 600;
+      letter-spacing: .2px;
+      margin: 0;
+    }
+
+    .head .step {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 18px;
+    }
+
+    @media (max-width:880px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 18px;
+    }
+
+    .panel h2 {
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: .09em;
+      color: var(--muted);
+      margin: 0 0 14px;
+      font-weight: 600;
+    }
+
+    /* --- upload / stage --- */
+    .stage {
+      position: relative;
+      border-radius: 10px;
+      overflow: hidden;
+      background: #060a10;
+      border: 1px dashed var(--line);
+      min-height: 340px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .stage.has-image {
+      border-style: solid;
+    }
+
+    .drop-msg {
+      color: var(--muted);
+      font-size: 14px;
+      text-align: center;
+      padding: 30px;
+    }
+
+    .drop-msg button {
+      margin-top: 14px;
+      background: var(--accent);
+      color: #04241d;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    #fileInput {
+      display: none;
+    }
+
+    .stage img {
+      display: block;
+      max-width: 100%;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    svg.overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .handle {
+      fill: var(--accent);
+      stroke: #04241d;
+      stroke-width: 2;
+      cursor: grab;
+    }
+
+    .handle:active {
+      cursor: grabbing;
+    }
+
+    .quad {
+      fill: rgba(62, 230, 196, 0.10);
+      stroke: var(--accent);
+      stroke-width: 1.6;
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: var(--sans);
+      font-size: 13px;
+      font-weight: 600;
+      padding: 9px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      transition: border-color .15s;
+    }
+
+    .btn:hover {
+      border-color: var(--accent);
+    }
+
+    .btn.primary {
+      background: var(--accent);
+      color: #04241d;
+      border-color: var(--accent);
+    }
+
+    .btn:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 10px;
+      line-height: 1.5;
+    }
+
+    /* --- flattened preview --- */
+    .flat-wrap {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: 16px;
+      background: #060a10;
+      border: 1px solid var(--line);
+    }
+
+    .flat-wrap canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .scanline {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: var(--accent);
+      box-shadow: 0 0 12px 2px var(--accent);
+      top: 0;
+      opacity: 0;
+    }
+
+    .scanline.on {
+      animation: sweep 1.1s ease-in-out;
+    }
+
+    @keyframes sweep {
+      0% {
+        opacity: 0;
+        top: 0;
+      }
+
+      8% {
+        opacity: 1;
+      }
+
+      92% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        top: 100%;
+      }
+    }
+
+    /* --- results panel --- */
+    .field {
+      display: grid;
+      grid-template-columns: 120px 1fr;
+      gap: 10px;
+      align-items: baseline;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .field:last-child {
+      border-bottom: none;
+    }
+
+    .field .k {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .field .v {
+      font-size: 14px;
+      font-family: var(--mono);
+      word-break: break-word;
+    }
+
+    .v.empty {
+      color: #4a5670;
+    }
+
+    .v.mock::after {
+      content: "mock";
+      margin-left: 8px;
+      font-size: 10px;
+      color: var(--bg);
+      background: #f0b429;
+      padding: 1px 6px;
+      border-radius: 5px;
+      vertical-align: middle;
+    }
+
+    .status {
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--line);
+      margin-bottom: 14px;
+      color: var(--muted);
+    }
+
+    .status.ok {
+      color: var(--accent);
+      border-color: var(--accent-dim);
+    }
+
+    .backend-note {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+    }
+
+    .backend-note code {
+      background: var(--panel-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="shell">
+
+    <div class="head">
+      <h1>Card Scanner</h1>
+      <span class="step" id="stepLabel">STEP 1 — UPLOAD</span>
+    </div>
+
+    <div class="grid">
+
+      <!-- LEFT: upload + corner picker -->
+      <div class="panel">
+        <h2>Card border</h2>
+
+        <div class="stage" id="stage">
+          <div class="drop-msg" id="dropMsg">
+            Upload a photo of the ID card.<br>You'll drag the four corners onto the card's edges next.
+            <br><button class="btn primary" id="pickBtn" style="margin-top:14px;">Choose image</button>
+          </div>
+          <input type="file" id="fileInput" accept="image/*">
+        </div>
+
+        <div class="controls">
+          <button class="btn" id="resetCorners" disabled>Reset corners to edges</button>
+          <button class="btn primary" id="extractBtn" disabled>Flatten card</button>
+        </div>
+        <div class="hint">Drag each teal handle onto a corner of the card. The flatten step straightens whatever
+          quadrilateral you draw into a rectangular scan, correcting for the camera angle.</div>
+
+        <div class="hint" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
+          Extraction server
+          <input id="serverUrl" type="text" value="http://localhost:5000"
+            style="margin-top:6px; width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:7px 9px; font-family:var(--mono); font-size:12px;">
+        </div>
+      </div>
+
+      <!-- RIGHT: flattened result + extracted fields -->
+      <div class="panel">
+        <h2>Flattened scan</h2>
+        <div class="flat-wrap" id="flatWrap" style="display:none;">
+          <canvas id="flatCanvas" width="856" height="540"></canvas>
+          <div class="scanline" id="scanline"></div>
+        </div>
+        <div class="hint" id="flatHint">Nothing flattened yet — set the corners on the left, then click "Flatten card".
+        </div>
+
+        <h2 style="margin-top:22px;">Extracted information</h2>
+        <div class="status" id="ocrStatus">Waiting for a flattened scan.</div>
+
+        <div id="fields"></div>
+
+        <div class="controls" style="margin-top:4px;">
+          <button class="btn" id="runOcr" disabled>Run extraction</button>
+        </div>
+
+        <div id="overlayLink" class="backend-note" style="display:none;">
+          <a id="overlayAnchor" href="#" target="_blank" style="color:var(--accent);">View OCR debug overlay →</a>
+        </div>
+        <div class="backend-note">
+          "Run extraction" calls <code>POST {server}/api/scan-id</code> with the flattened
+          image as multipart form data (<code>field: image</code>) and expects back
+          <code>{ data, validation_errors, debug_overlay }</code> — matching
+          <code>server.py</code>. Start the server, then run extraction here.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const FIELD_DEFS = [
+        ["document_number", "Doc. #"],
+        ["national_id_number", "National ID"],
+        ["surname", "Surname"],
+        ["given_names", "Given names"],
+        ["birth_date", "Birth date"],
+        ["birth_place", "Birth place"],
+        ["gender", "Gender"],
+        ["blood_type", "Blood type"],
+        ["issue_date", "Issued"],
+        ["expiry_date", "Expires"],
+        ["issuing_authority", "Authority"],
+      ];
+
+      const stage = document.getElementById('stage');
+      const dropMsg = document.getElementById('dropMsg');
+      const fileInput = document.getElementById('fileInput');
+      const pickBtn = document.getElementById('pickBtn');
+      const resetCornersBtn = document.getElementById('resetCorners');
+      const extractBtn = document.getElementById('extractBtn');
+      const stepLabel = document.getElementById('stepLabel');
+      const flatWrap = document.getElementById('flatWrap');
+      const flatHint = document.getElementById('flatHint');
+      const flatCanvas = document.getElementById('flatCanvas');
+      const scanline = document.getElementById('scanline');
+      const ocrStatus = document.getElementById('ocrStatus');
+      const runOcrBtn = document.getElementById('runOcr');
+      const fieldsEl = document.getElementById('fields');
+
+      let img = null;          // loaded <img>
+      let displayEl = null;    // the <img> shown in the stage
+      let svg = null;
+      let corners = [];        // {x,y} in DISPLAY (rendered) pixel space
+      let dragIndex = -1;
+      let naturalW = 0, naturalH = 0, dispW = 0, dispH = 0;
+
+      renderFields(null);
+
+      pickBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', e => {
+        if (e.target.files && e.target.files[0]) loadImage(e.target.files[0]);
+      });
+      stage.addEventListener('dragover', e => { e.preventDefault(); });
+      stage.addEventListener('drop', e => {
+        e.preventDefault();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+      });
+
+      function loadImage(file) {
+        const url = URL.createObjectURL(file);
+        const im = new Image();
+        im.onload = () => {
+          img = im;
+          naturalW = im.naturalWidth;
+          naturalH = im.naturalHeight;
+          setupStage();
+        };
+        im.src = url;
+      }
+
+      function setupStage() {
+        stage.classList.add('has-image');
+        dropMsg.style.display = 'none';
+        stage.querySelectorAll('img, svg').forEach(n => n.remove());
+
+        displayEl = document.createElement('img');
+        displayEl.src = img.src;
+        stage.appendChild(displayEl);
+
+        displayEl.onload = () => {
+          dispW = displayEl.clientWidth;
+          dispH = displayEl.clientHeight;
+          buildOverlay();
+        };
+        // if already cached/loaded
+        if (displayEl.complete) {
+          dispW = displayEl.clientWidth;
+          dispH = displayEl.clientHeight;
+          buildOverlay();
+        }
+
+        resetCornersBtn.disabled = false;
+        extractBtn.disabled = false;
+        stepLabel.textContent = 'STEP 2 — SET CORNERS';
+      }
+
+      function buildOverlay() {
+        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'overlay');
+        svg.setAttribute('viewBox', `0 0 ${dispW} ${dispH}`);
+        stage.appendChild(svg);
+
+        const inset = 0.06;
+        corners = [
+          { x: dispW * inset, y: dispH * inset },
+          { x: dispW * (1 - inset), y: dispH * inset },
+          { x: dispW * (1 - inset), y: dispH * (1 - inset) },
+          { x: dispW * inset, y: dispH * (1 - inset) },
+        ];
+        drawOverlay();
+      }
+
+      function drawOverlay() {
+        svg.innerHTML = '';
+        const pts = corners.map(c => `${c.x},${c.y}`).join(' ');
+        const poly = document.createElementNS(svg.namespaceURI, 'polygon');
+        poly.setAttribute('points', pts);
+        poly.setAttribute('class', 'quad');
+        svg.appendChild(poly);
+
+        corners.forEach((c, i) => {
+          const dot = document.createElementNS(svg.namespaceURI, 'circle');
+          dot.setAttribute('cx', c.x);
+          dot.setAttribute('cy', c.y);
+          dot.setAttribute('r', 9);
+          dot.setAttribute('class', 'handle');
+          dot.dataset.idx = i;
+          dot.addEventListener('pointerdown', onHandleDown);
+          svg.appendChild(dot);
+        });
+      }
+
+      function onHandleDown(e) {
+        dragIndex = parseInt(e.target.dataset.idx, 10);
+        e.target.setPointerCapture(e.pointerId);
+        svg.addEventListener('pointermove', onHandleMove);
+        svg.addEventListener('pointerup', onHandleUp);
+      }
+      function onHandleMove(e) {
+        if (dragIndex < 0) return;
+        const rect = svg.getBoundingClientRect();
+        const scaleX = dispW / rect.width;
+        const scaleY = dispH / rect.height;
+        let x = (e.clientX - rect.left) * scaleX;
+        let y = (e.clientY - rect.top) * scaleY;
+        x = Math.max(0, Math.min(dispW, x));
+        y = Math.max(0, Math.min(dispH, y));
+        corners[dragIndex] = { x, y };
+        drawOverlay();
+      }
+      function onHandleUp() {
+        dragIndex = -1;
+        svg.removeEventListener('pointermove', onHandleMove);
+        svg.removeEventListener('pointerup', onHandleUp);
+      }
+
+      resetCornersBtn.addEventListener('click', () => { if (svg) buildOverlay(); });
+
+      extractBtn.addEventListener('click', () => {
+        if (!img || corners.length !== 4) return;
+
+        // map display-space corners -> natural image-space
+        const sx = naturalW / dispW;
+        const sy = naturalH / dispH;
+        const src = corners.map(c => ({ x: c.x * sx, y: c.y * sy }));
+
+        const outW = flatCanvas.width, outH = flatCanvas.height;
+        const dst = [
+          { x: 0, y: 0 }, { x: outW, y: 0 }, { x: outW, y: outH }, { x: 0, y: outH }
+        ];
+
+        const srcCanvas = document.createElement('canvas');
+        srcCanvas.width = naturalW; srcCanvas.height = naturalH;
+        const sctx = srcCanvas.getContext('2d');
+        sctx.drawImage(img, 0, 0);
+        const srcData = sctx.getImageData(0, 0, naturalW, naturalH);
+
+        const H = computeHomography(src, dst);   // src -> dst
+        const Hinv = invert3x3(H);               // dst -> src, for sampling
+
+        const outCtx = flatCanvas.getContext('2d');
+        const outData = outCtx.createImageData(outW, outH);
+
+        for (let dyp = 0; dyp < outH; dyp++) {
+          for (let dxp = 0; dxp < outW; dxp++) {
+            const [sxp, syp] = applyH(Hinv, dxp, dyp);
+            const rgb = sampleBilinear(srcData, sxp, syp);
+            const di = (dyp * outW + dxp) * 4;
+            outData.data[di] = rgb[0];
+            outData.data[di + 1] = rgb[1];
+            outData.data[di + 2] = rgb[2];
+            outData.data[di + 3] = 255;
+          }
+        }
+        outCtx.putImageData(outData, 0, 0);
+
+        flatWrap.style.display = 'block';
+        flatHint.style.display = 'none';
+        scanline.classList.remove('on'); void scanline.offsetWidth; scanline.classList.add('on');
+
+        runOcrBtn.disabled = false;
+        ocrStatus.textContent = 'Scan flattened. Ready to run extraction.';
+        ocrStatus.classList.add('ok');
+        stepLabel.textContent = 'STEP 3 — EXTRACT';
+      });
+
+      const overlayLink = document.getElementById('overlayLink');
+      const overlayAnchor = document.getElementById('overlayAnchor');
+      const serverUrlInput = document.getElementById('serverUrl');
+
+      runOcrBtn.addEventListener('click', async () => {
+        ocrStatus.textContent = 'Running extraction…';
+        ocrStatus.classList.remove('ok');
+        runOcrBtn.disabled = true;
+        overlayLink.style.display = 'none';
+        scanline.classList.remove('on'); void scanline.offsetWidth; scanline.classList.add('on');
+
+        const base = serverUrlInput.value.replace(/\/+$/, '');
+
+        try {
+          const blob = await new Promise(resolve => flatCanvas.toBlob(resolve, 'image/jpeg', 0.95));
+          const formData = new FormData();
+          formData.append('image', blob, 'card.jpg');
+
+          const res = await fetch(`${base}/api/scan-id`, { method: 'POST', body: formData });
+          const payload = await res.json();
+
+          if (!res.ok) {
+            throw new Error(payload.error || `Server returned ${res.status}`);
+          }
+
+          renderFields(payload.data, false);
+
+          if (payload.debug_overlay) {
+            overlayAnchor.href = `data:image/jpeg;base64,${payload.debug_overlay}`;
+            overlayLink.style.display = 'block';
+          }
+
+          const missing = payload.validation_errors || [];
+          if (missing.length) {
+            ocrStatus.textContent = `Extraction complete — ${missing.length} field(s) missing: ${missing.join(', ')}`;
+            ocrStatus.classList.remove('ok');
+          } else {
+            ocrStatus.textContent = 'Extraction complete — all required fields found.';
+            ocrStatus.classList.add('ok');
+          }
+        } catch (err) {
+          ocrStatus.textContent = `Extraction failed: ${err.message}. Is server.py running at ${base}?`;
+          ocrStatus.classList.remove('ok');
+        } finally {
+          runOcrBtn.disabled = false;
+        }
+      });
+
+      function renderFields(data, isMock) {
+        fieldsEl.innerHTML = '';
+        FIELD_DEFS.forEach(([key, label]) => {
+          const val = data ? data[key] : null;
+          const row = document.createElement('div');
+          row.className = 'field';
+          row.innerHTML = `<div class="k">${label}</div><div class="v ${val ? (isMock ? 'mock' : '') : 'empty'}">${val || '—'}</div>`;
+          fieldsEl.appendChild(row);
+        });
+      }
+
+      // ---- homography (DLT) ----
+      function computeHomography(src, dst) {
+        const A = [], b = [];
+        for (let i = 0; i < 4; i++) {
+          const { x: xs, y: ys } = src[i];
+          const { x: xd, y: yd } = dst[i];
+          A.push([xs, ys, 1, 0, 0, 0, -xs * xd, -ys * xd]); b.push(xd);
+          A.push([0, 0, 0, xs, ys, 1, -xs * yd, -ys * yd]); b.push(yd);
+        }
+        const h = solveLinear(A, b);
+        return [h[0], h[1], h[2], h[3], h[4], h[5], h[6], h[7], 1];
+      }
+      function solveLinear(A, b) {
+        const n = 8;
+        const M = A.map((row, i) => [...row, b[i]]);
+        for (let col = 0; col < n; col++) {
+          let maxRow = col;
+          for (let r = col + 1; r < n; r++) if (Math.abs(M[r][col]) > Math.abs(M[maxRow][col])) maxRow = r;
+          [M[col], M[maxRow]] = [M[maxRow], M[col]];
+          const piv = M[col][col] || 1e-9;
+          for (let c = col; c <= n; c++) M[col][c] /= piv;
+          for (let r = 0; r < n; r++) {
+            if (r === col) continue;
+            const f = M[r][col];
+            for (let c = col; c <= n; c++) M[r][c] -= f * M[col][c];
+          }
+        }
+        return M.map(row => row[n]);
+      }
+      function invert3x3(m) {
+        const [a, b, c, d, e, f, g, h, i] = m;
+        const A = (e * i - f * h), B = -(d * i - f * g), C = (d * h - e * g);
+        const D = -(b * i - c * h), E = (a * i - c * g), F = -(a * h - b * g);
+        const G = (b * f - c * e), H = -(a * f - c * d), I = (a * e - b * d);
+        const det = a * A + b * B + c * C;
+        return [A / det, D / det, G / det, B / det, E / det, H / det, C / det, F / det, I / det];
+      }
+      function applyH(m, x, y) {
+        const w = m[6] * x + m[7] * y + m[8];
+        return [(m[0] * x + m[1] * y + m[2]) / w, (m[3] * x + m[4] * y + m[5]) / w];
+      }
+      function sampleBilinear(imgData, x, y) {
+        const { width: w, height: h, data } = imgData;
+        if (x < 0 || y < 0 || x >= w - 1 || y >= h - 1) {
+          const cx = Math.min(Math.max(Math.round(x), 0), w - 1);
+          const cy = Math.min(Math.max(Math.round(y), 0), h - 1);
+          const i = (cy * w + cx) * 4;
+          return [data[i], data[i + 1], data[i + 2]];
+        }
+        const x0 = Math.floor(x), y0 = Math.floor(y), x1 = x0 + 1, y1 = y0 + 1;
+        const fx = x - x0, fy = y - y0;
+        const i00 = (y0 * w + x0) * 4, i10 = (y0 * w + x1) * 4, i01 = (y1 * w + x0) * 4, i11 = (y1 * w + x1) * 4;
+        const out = [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+          const top = data[i00 + k] * (1 - fx) + data[i10 + k] * fx;
+          const bot = data[i01 + k] * (1 - fx) + data[i11 + k] * fx;
+          out[k] = top * (1 - fy) + bot * fy;
+        }
+        return out;
+      }
+    })();
+  </script>
+</body>
+
+</html>
