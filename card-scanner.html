@@ -3,20 +3,26 @@
 
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Card Scanner</title>
   <style>
     :root {
-      --bg: #0b1016;
-      --panel: #121926;
-      --panel-2: #182233;
-      --line: #26324a;
-      --text: #e7ecf5;
-      --muted: #8592a8;
-      --accent: #3ee6c4;
-      --accent-dim: #1c6e5e;
-      --warn: #ff6b6b;
+      --bg: #f5f7fa;
+      --panel: #ffffff;
+      --panel-2: #f0f3f8;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --muted-2: #64748b;
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --accent-text: #ffffff;
+      --good: #047857;
+      --bad: #b91c1c;
       --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
       --sans: -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+      --radius: 10px;
     }
 
     * {
@@ -29,43 +35,109 @@
       color: var(--text);
       font-family: var(--sans);
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+      font-weight: 500;
+    }
+
+    /* 2-Section Screen Split on large devices */
+    @media (min-width: 901px) {
+      body {
+        height: 100vh;
+        overflow: hidden;
+      }
+
+      .shell {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        padding: 16px 20px !important;
+      }
+
+      .grid {
+        flex: 1;
+        min-height: 0;
+      }
+
+      .panel {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+      }
     }
 
     .shell {
-      max-width: 1180px;
+      max-width: 1400px;
       margin: 0 auto;
-      padding: 28px 20px 60px;
+      padding: 20px;
     }
 
     .head {
       display: flex;
-      align-items: baseline;
+      align-items: center;
       justify-content: space-between;
-      margin-bottom: 22px;
+      margin-bottom: 12px;
       flex-wrap: wrap;
-      gap: 8px;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 2px solid var(--line);
+      flex-shrink: 0;
+    }
+
+    .head-title {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
     }
 
     .head h1 {
       font-size: 19px;
-      font-weight: 600;
-      letter-spacing: .2px;
+      font-weight: 700;
+      letter-spacing: .01em;
       margin: 0;
+      color: var(--text);
     }
 
-    .head .step {
-      font-family: var(--mono);
-      font-size: 12px;
+    .head .subtitle {
+      font-size: 13px;
       color: var(--muted);
+      font-weight: 600;
+    }
+
+    .steps {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .steps .step {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--panel);
+    }
+
+    .steps .step.active {
+      color: var(--accent-text);
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .steps .sep {
+      color: var(--muted-2);
     }
 
     .grid {
       display: grid;
-      grid-template-columns: 1.3fr 1fr;
-      gap: 18px;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
     }
 
-    @media (max-width:880px) {
+    @media (max-width:900px) {
       .grid {
         grid-template-columns: 1fr;
       }
@@ -73,54 +145,75 @@
 
     .panel {
       background: var(--panel);
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      padding: 18px;
+      border: 1.5px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.04);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
 
     .panel h2 {
-      font-size: 13px;
+      font-size: 12.5px;
       text-transform: uppercase;
-      letter-spacing: .09em;
-      color: var(--muted);
-      margin: 0 0 14px;
-      font-weight: 600;
+      letter-spacing: .08em;
+      color: var(--text);
+      margin: 0;
+      font-weight: 800;
     }
 
-    /* --- upload / stage --- */
+    .panel-note {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    /* --- SECTION 1: Image & Upload --- */
     .stage {
       position: relative;
-      border-radius: 10px;
+      border-radius: 8px;
       overflow: hidden;
-      background: #060a10;
-      border: 1px dashed var(--line);
-      min-height: 340px;
+      background: #e2e8f0;
+      border: 1.5px solid var(--line);
+      min-height: 220px;
       display: flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .stage.has-image {
-      border-style: solid;
+      flex-shrink: 0;
     }
 
     .drop-msg {
-      color: var(--muted);
+      color: var(--text);
       font-size: 14px;
+      font-weight: 600;
+      line-height: 1.6;
       text-align: center;
-      padding: 30px;
+      padding: 24px;
+      max-width: 320px;
     }
 
     .drop-msg button {
       margin-top: 14px;
       background: var(--accent);
-      color: #04241d;
+      color: var(--accent-text);
       border: none;
-      padding: 9px 16px;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 13px;
+      padding: 9px 18px;
+      border-radius: 7px;
+      font-weight: 700;
+      font-size: 13.5px;
+      font-family: var(--sans);
       cursor: pointer;
+    }
+
+    .drop-msg button:hover {
+      filter: brightness(1.08);
     }
 
     #fileInput {
@@ -142,73 +235,116 @@
       touch-action: none;
     }
 
-    .handle {
-      fill: var(--accent);
-      stroke: #04241d;
-      stroke-width: 2;
-      cursor: grab;
-    }
-
-    .handle:active {
-      cursor: grabbing;
-    }
-
     .quad {
-      fill: rgba(62, 230, 196, 0.10);
+      fill: var(--accent-soft);
       stroke: var(--accent);
-      stroke-width: 1.6;
+      stroke-width: 2.2;
+    }
+
+    .edge-hit {
+      fill: none;
+      stroke: transparent;
+      stroke-width: 22;
+      cursor: move;
+    }
+
+    .corner .ring {
+      fill: #ffffff;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+    }
+
+    .corner .dot {
+      fill: var(--accent);
     }
 
     .controls {
       display: flex;
-      gap: 10px;
-      margin-top: 14px;
+      gap: 8px;
+      margin-top: 12px;
       flex-wrap: wrap;
+      flex-shrink: 0;
     }
 
     .btn {
       font-family: var(--sans);
       font-size: 13px;
-      font-weight: 600;
-      padding: 9px 15px;
-      border-radius: 8px;
-      border: 1px solid var(--line);
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1.5px solid var(--line);
       background: var(--panel-2);
       color: var(--text);
       cursor: pointer;
-      transition: border-color .15s;
+      transition: border-color .15s, background .15s;
     }
 
     .btn:hover {
-      border-color: var(--accent);
+      border-color: var(--muted);
+      background: #e2e8f0;
     }
 
     .btn.primary {
       background: var(--accent);
-      color: #04241d;
+      color: var(--accent-text);
       border-color: var(--accent);
     }
 
     .btn:disabled {
-      opacity: .4;
+      opacity: .45;
       cursor: not-allowed;
     }
 
     .hint {
-      font-size: 12px;
+      font-size: 12.5px;
       color: var(--muted);
-      margin-top: 10px;
+      font-weight: 600;
+      margin-top: 8px;
       line-height: 1.5;
     }
 
-    /* --- flattened preview --- */
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1.5px solid var(--line-soft);
+      flex-shrink: 0;
+    }
+
+    .field-row label {
+      font-size: 12px;
+      color: var(--text);
+      font-family: var(--mono);
+      font-weight: 700;
+    }
+
+    .field-row input {
+      background: var(--panel-2);
+      border: 1.5px solid var(--line);
+      color: var(--text);
+      font-weight: 600;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-family: var(--mono);
+      font-size: 13px;
+    }
+
+    .field-row input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .flat-wrap {
       position: relative;
       border-radius: 8px;
       overflow: hidden;
-      margin-top: 16px;
-      background: #060a10;
-      border: 1px solid var(--line);
+      background: #e2e8f0;
+      border: 1.5px solid var(--line);
+      line-height: 0;
+      margin-top: 12px;
+      flex-shrink: 0;
     }
 
     .flat-wrap canvas {
@@ -217,112 +353,159 @@
       height: auto;
     }
 
-    .scanline {
+    .flat-wrap svg.box-overlay {
       position: absolute;
-      left: 0;
-      right: 0;
-      height: 2px;
-      background: var(--accent);
-      box-shadow: 0 0 12px 2px var(--accent);
-      top: 0;
-      opacity: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
     }
 
-    .scanline.on {
-      animation: sweep 1.1s ease-in-out;
+    .box-rect {
+      fill: rgba(37, 99, 235, 0.15);
+      stroke: var(--accent);
+      stroke-width: 2;
     }
 
-    @keyframes sweep {
-      0% {
-        opacity: 0;
-        top: 0;
-      }
-
-      8% {
-        opacity: 1;
-      }
-
-      92% {
-        opacity: 1;
-      }
-
-      100% {
-        opacity: 0;
-        top: 100%;
-      }
+    .box-rect.highlight {
+      fill: rgba(37, 99, 235, 0.35);
+      stroke-width: 2.5;
     }
 
-    /* --- results panel --- */
+    .box-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      fill: var(--accent-text);
+      font-weight: 800;
+    }
+
+    .box-tag-bg {
+      fill: var(--accent);
+    }
+
+    /* --- SECTION 2: Extracted Data --- */
+    .status {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 10px 12px;
+      border-radius: 7px;
+      background: var(--panel-2);
+      border: 1.5px solid var(--line);
+      margin-bottom: 12px;
+      color: var(--text);
+      flex-shrink: 0;
+    }
+
+    .status.ok {
+      color: #065f46;
+      background: #d1fae5;
+      border-color: #6ee7b7;
+    }
+
+    .status.err {
+      color: #991b1b;
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+
+    .fields-table {
+      border-top: 1.5px solid var(--line-soft);
+      overflow-y: auto;
+      flex: 1;
+    }
+
     .field {
       display: grid;
-      grid-template-columns: 120px 1fr;
+      grid-template-columns: 24px 120px 1fr;
       gap: 10px;
       align-items: baseline;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--line);
+      padding: 9px 6px;
+      border-bottom: 1.5px solid var(--line-soft);
+      border-radius: 5px;
     }
 
-    .field:last-child {
-      border-bottom: none;
+    .field:hover {
+      background: var(--panel-2);
+    }
+
+    .field.has-box:hover {
+      cursor: pointer;
+    }
+
+    .field.highlight {
+      background: var(--accent-soft);
+    }
+
+    .field .n {
+      font-size: 11px;
+      font-family: var(--mono);
+      color: var(--muted-2);
+      font-weight: 800;
+      text-align: right;
+    }
+
+    .field.has-box .n {
+      color: var(--accent);
     }
 
     .field .k {
-      font-size: 12px;
+      font-size: 13px;
       color: var(--muted);
       font-family: var(--mono);
+      font-weight: 700;
     }
 
     .field .v {
       font-size: 14px;
       font-family: var(--mono);
+      font-weight: 800;
+      color: var(--text);
       word-break: break-word;
     }
 
-    .v.empty {
-      color: #4a5670;
+    .field .v.empty {
+      color: var(--muted-2);
+      font-weight: 600;
     }
 
-    .v.mock::after {
-      content: "mock";
-      margin-left: 8px;
-      font-size: 10px;
-      color: var(--bg);
-      background: #f0b429;
-      padding: 1px 6px;
-      border-radius: 5px;
-      vertical-align: middle;
-    }
-
-    .status {
-      font-family: var(--mono);
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
       font-size: 12px;
-      padding: 9px 12px;
-      border-radius: 8px;
-      background: var(--panel-2);
-      border: 1px solid var(--line);
-      margin-bottom: 14px;
+      font-weight: 700;
       color: var(--muted);
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
 
-    .status.ok {
-      color: var(--accent);
-      border-color: var(--accent-dim);
+    .legend .swatch {
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
     }
 
     .backend-note {
-      margin-top: 16px;
+      margin-top: 12px;
       font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
-      line-height: 1.6;
-      padding-top: 14px;
-      border-top: 1px solid var(--line);
+      line-height: 1.5;
+      padding-top: 10px;
+      border-top: 1.5px solid var(--line-soft);
+      flex-shrink: 0;
     }
 
     .backend-note code {
       background: var(--panel-2);
-      padding: 1px 5px;
+      padding: 2px 6px;
       border-radius: 4px;
       font-family: var(--mono);
+      font-weight: 700;
+      border: 1px solid var(--line);
     }
   </style>
 </head>
@@ -331,65 +514,74 @@
   <div class="shell">
 
     <div class="head">
-      <h1>Card Scanner</h1>
-      <span class="step" id="stepLabel">STEP 1 — UPLOAD</span>
+      <div class="head-title">
+        <h1>Card Scanner</h1>
+        <span class="subtitle">Algerian national ID extraction</span>
+      </div>
+      <div class="steps" id="stepsBar">
+        <span class="step active" data-step="1">1 · Upload</span>
+        <span class="sep">→</span>
+        <span class="step" data-step="2">2 · Corners</span>
+        <span class="sep">→</span>
+        <span class="step" data-step="3">3 · Extract</span>
+      </div>
     </div>
 
     <div class="grid">
 
-      <!-- LEFT: upload + corner picker -->
+      <!-- SECTION 1 (LEFT): Upload & Image Operations -->
       <div class="panel">
-        <h2>Card border</h2>
+        <div class="panel-head">
+          <h2>1. Card Image & Bounds</h2>
+          <span class="panel-note" id="cornerNote"></span>
+        </div>
 
         <div class="stage" id="stage">
           <div class="drop-msg" id="dropMsg">
-            Upload a photo of the ID card.<br>You'll drag the four corners onto the card's edges next.
-            <br><button class="btn primary" id="pickBtn" style="margin-top:14px;">Choose image</button>
+            Upload an image of the ID card, then adjust corners if needed.
+            <br><button class="btn primary" id="pickBtn">Choose image</button>
           </div>
           <input type="file" id="fileInput" accept="image/*">
         </div>
 
         <div class="controls">
-          <button class="btn" id="resetCorners" disabled>Reset corners to edges</button>
+          <button class="btn" id="resetCorners" disabled>Reset corners</button>
           <button class="btn primary" id="extractBtn" disabled>Flatten card</button>
         </div>
-        <div class="hint">Drag each teal handle onto a corner of the card. The flatten step straightens whatever
-          quadrilateral you draw into a rectangular scan, correcting for the camera angle.</div>
 
-        <div class="hint" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--line);">
-          Extraction server
-          <input id="serverUrl" type="text" value="http://localhost:5000"
-            style="margin-top:6px; width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:7px 9px; font-family:var(--mono); font-size:12px;">
+        <!-- Flattened Canvas Preview embedded in left panel -->
+        <div class="flat-wrap" id="flatWrap" style="display:none;">
+          <canvas id="flatCanvas" width="856" height="540"></canvas>
+          <svg class="box-overlay" id="boxOverlay" viewBox="0 0 856 540"></svg>
+        </div>
+
+        <div class="field-row">
+          <label for="serverUrl">Extraction server</label>
+          <input id="serverUrl" type="text" value="http://localhost:5000">
         </div>
       </div>
 
-      <!-- RIGHT: flattened result + extracted fields -->
+      <!-- SECTION 2 (RIGHT): Extracted Data Output -->
       <div class="panel">
-        <h2>Flattened scan</h2>
-        <div class="flat-wrap" id="flatWrap" style="display:none;">
-          <canvas id="flatCanvas" width="856" height="540"></canvas>
-          <div class="scanline" id="scanline"></div>
-        </div>
-        <div class="hint" id="flatHint">Nothing flattened yet — set the corners on the left, then click "Flatten card".
+        <div class="panel-head">
+          <h2>2. Extracted Data</h2>
         </div>
 
-        <h2 style="margin-top:22px;">Extracted information</h2>
-        <div class="status" id="ocrStatus">Waiting for a flattened scan.</div>
+        <div class="status" id="ocrStatus">Waiting for image and flattening step.</div>
 
-        <div id="fields"></div>
-
-        <div class="controls" style="margin-top:4px;">
-          <button class="btn" id="runOcr" disabled>Run extraction</button>
+        <div class="legend" id="legend" style="display:none;">
+          <span class="swatch"></span> Detected region — hover a field row to highlight on image
         </div>
 
-        <div id="overlayLink" class="backend-note" style="display:none;">
-          <a id="overlayAnchor" href="#" target="_blank" style="color:var(--accent);">View OCR debug overlay →</a>
+        <div class="fields-table" id="fields"></div>
+
+        <div class="controls" style="margin-top:10px;">
+          <button class="btn primary" id="runOcr" disabled>Run extraction</button>
         </div>
+
         <div class="backend-note">
-          "Run extraction" calls <code>POST {server}/api/scan-id</code> with the flattened
-          image as multipart form data (<code>field: image</code>) and expects back
-          <code>{ data, validation_errors, debug_overlay }</code> — matching
-          <code>server.py</code>. Start the server, then run extraction here.
+          Sends flattened image to <code>POST /api/scan-id</code>. Expects JSON containing key-value pairs and box
+          coordinates.
         </div>
       </div>
 
@@ -418,23 +610,36 @@
       const pickBtn = document.getElementById('pickBtn');
       const resetCornersBtn = document.getElementById('resetCorners');
       const extractBtn = document.getElementById('extractBtn');
-      const stepLabel = document.getElementById('stepLabel');
+      const cornerNote = document.getElementById('cornerNote');
+      const stepsBar = document.getElementById('stepsBar');
       const flatWrap = document.getElementById('flatWrap');
-      const flatHint = document.getElementById('flatHint');
       const flatCanvas = document.getElementById('flatCanvas');
-      const scanline = document.getElementById('scanline');
+      const boxOverlay = document.getElementById('boxOverlay');
+      const legend = document.getElementById('legend');
       const ocrStatus = document.getElementById('ocrStatus');
       const runOcrBtn = document.getElementById('runOcr');
       const fieldsEl = document.getElementById('fields');
+      const serverUrlInput = document.getElementById('serverUrl');
 
-      let img = null;          // loaded <img>
-      let displayEl = null;    // the <img> shown in the stage
+      let img = null;
+      let displayEl = null;
       let svg = null;
-      let corners = [];        // {x,y} in DISPLAY (rendered) pixel space
+      let corners = [];
       let dragIndex = -1;
+      let dragEdge = -1;
+      let dragStart = null;
+      let dragCornersStart = null;
       let naturalW = 0, naturalH = 0, dispW = 0, dispH = 0;
+      let resizeObs = null;
 
       renderFields(null);
+      setStep(1);
+
+      function setStep(n) {
+        stepsBar.querySelectorAll('.step').forEach(el => {
+          el.classList.toggle('active', Number(el.dataset.step) === n);
+        });
+      }
 
       pickBtn.addEventListener('click', () => fileInput.click());
       fileInput.addEventListener('change', e => {
@@ -459,29 +664,38 @@
       }
 
       function setupStage() {
-        stage.classList.add('has-image');
         dropMsg.style.display = 'none';
         stage.querySelectorAll('img, svg').forEach(n => n.remove());
+        if (resizeObs) { resizeObs.disconnect(); resizeObs = null; }
 
         displayEl = document.createElement('img');
         displayEl.src = img.src;
         stage.appendChild(displayEl);
 
-        displayEl.onload = () => {
+        const init = () => {
           dispW = displayEl.clientWidth;
           dispH = displayEl.clientHeight;
           buildOverlay();
+          resizeObs = new ResizeObserver(onStageResize);
+          resizeObs.observe(displayEl);
         };
-        // if already cached/loaded
-        if (displayEl.complete) {
-          dispW = displayEl.clientWidth;
-          dispH = displayEl.clientHeight;
-          buildOverlay();
-        }
+        if (displayEl.complete) init(); else displayEl.onload = init;
 
         resetCornersBtn.disabled = false;
         extractBtn.disabled = false;
-        stepLabel.textContent = 'STEP 2 — SET CORNERS';
+        cornerNote.textContent = '4 corners set';
+        setStep(2);
+      }
+
+      function onStageResize() {
+        const newW = displayEl.clientWidth;
+        const newH = displayEl.clientHeight;
+        if (!newW || !newH || (newW === dispW && newH === dispH)) return;
+        const sx = newW / dispW, sy = newH / dispH;
+        corners = corners.map(c => ({ x: c.x * sx, y: c.y * sy }));
+        dispW = newW; dispH = newH;
+        svg.setAttribute('viewBox', `0 0 ${dispW} ${dispH}`);
+        drawOverlay();
       }
 
       function buildOverlay() {
@@ -502,46 +716,114 @@
 
       function drawOverlay() {
         svg.innerHTML = '';
+
         const pts = corners.map(c => `${c.x},${c.y}`).join(' ');
         const poly = document.createElementNS(svg.namespaceURI, 'polygon');
         poly.setAttribute('points', pts);
         poly.setAttribute('class', 'quad');
         svg.appendChild(poly);
 
+        for (let i = 0; i < 4; i++) {
+          const a = corners[i], b = corners[(i + 1) % 4];
+          const line = document.createElementNS(svg.namespaceURI, 'line');
+          line.setAttribute('x1', a.x); line.setAttribute('y1', a.y);
+          line.setAttribute('x2', b.x); line.setAttribute('y2', b.y);
+          line.setAttribute('class', 'edge-hit');
+          line.dataset.edge = i;
+          line.addEventListener('pointerdown', onEdgeDown);
+          svg.appendChild(line);
+        }
+
         corners.forEach((c, i) => {
+          const g = document.createElementNS(svg.namespaceURI, 'g');
+          g.setAttribute('class', 'corner');
+          g.dataset.idx = i;
+
+          const hit = document.createElementNS(svg.namespaceURI, 'circle');
+          hit.setAttribute('cx', c.x); hit.setAttribute('cy', c.y);
+          hit.setAttribute('r', 22);
+          hit.setAttribute('class', 'hit');
+          g.appendChild(hit);
+
+          const ring = document.createElementNS(svg.namespaceURI, 'circle');
+          ring.setAttribute('cx', c.x); ring.setAttribute('cy', c.y);
+          ring.setAttribute('r', 9);
+          ring.setAttribute('class', 'ring');
+          g.appendChild(ring);
+
           const dot = document.createElementNS(svg.namespaceURI, 'circle');
-          dot.setAttribute('cx', c.x);
-          dot.setAttribute('cy', c.y);
-          dot.setAttribute('r', 9);
-          dot.setAttribute('class', 'handle');
-          dot.dataset.idx = i;
-          dot.addEventListener('pointerdown', onHandleDown);
-          svg.appendChild(dot);
+          dot.setAttribute('cx', c.x); dot.setAttribute('cy', c.y);
+          dot.setAttribute('r', 3);
+          dot.setAttribute('class', 'dot');
+          g.appendChild(dot);
+
+          g.addEventListener('pointerdown', onCornerDown);
+          svg.appendChild(g);
         });
       }
 
-      function onHandleDown(e) {
-        dragIndex = parseInt(e.target.dataset.idx, 10);
-        e.target.setPointerCapture(e.pointerId);
-        svg.addEventListener('pointermove', onHandleMove);
-        svg.addEventListener('pointerup', onHandleUp);
-      }
-      function onHandleMove(e) {
-        if (dragIndex < 0) return;
+      function toLocal(e) {
         const rect = svg.getBoundingClientRect();
         const scaleX = dispW / rect.width;
         const scaleY = dispH / rect.height;
-        let x = (e.clientX - rect.left) * scaleX;
-        let y = (e.clientY - rect.top) * scaleY;
-        x = Math.max(0, Math.min(dispW, x));
-        y = Math.max(0, Math.min(dispH, y));
-        corners[dragIndex] = { x, y };
+        return {
+          x: Math.max(0, Math.min(dispW, (e.clientX - rect.left) * scaleX)),
+          y: Math.max(0, Math.min(dispH, (e.clientY - rect.top) * scaleY)),
+        };
+      }
+
+      function onCornerDown(e) {
+        e.stopPropagation();
+        const group = e.currentTarget;
+        dragIndex = parseInt(group.dataset.idx, 10);
+        group.setPointerCapture(e.pointerId);
+        group.addEventListener('pointermove', onCornerMove);
+        group.addEventListener('pointerup', onCornerUp);
+        group.addEventListener('pointercancel', onCornerUp);
+      }
+      function onCornerMove(e) {
+        if (dragIndex < 0) return;
+        corners[dragIndex] = toLocal(e);
         drawOverlay();
       }
-      function onHandleUp() {
+      function onCornerUp(e) {
+        const group = e.currentTarget;
+        group.removeEventListener('pointermove', onCornerMove);
+        group.removeEventListener('pointerup', onCornerUp);
+        group.removeEventListener('pointercancel', onCornerUp);
         dragIndex = -1;
-        svg.removeEventListener('pointermove', onHandleMove);
-        svg.removeEventListener('pointerup', onHandleUp);
+      }
+
+      function onEdgeDown(e) {
+        e.stopPropagation();
+        const line = e.currentTarget;
+        dragEdge = parseInt(line.dataset.edge, 10);
+        dragStart = toLocal(e);
+        dragCornersStart = corners.map(c => ({ ...c }));
+        line.setPointerCapture(e.pointerId);
+        line.addEventListener('pointermove', onEdgeMove);
+        line.addEventListener('pointerup', onEdgeUp);
+        line.addEventListener('pointercancel', onEdgeUp);
+      }
+      function onEdgeMove(e) {
+        if (dragEdge < 0) return;
+        const now = toLocal(e);
+        const dx = now.x - dragStart.x;
+        const dy = now.y - dragStart.y;
+        const i = dragEdge, j = (dragEdge + 1) % 4;
+        corners[i] = clampPt(dragCornersStart[i].x + dx, dragCornersStart[i].y + dy);
+        corners[j] = clampPt(dragCornersStart[j].x + dx, dragCornersStart[j].y + dy);
+        drawOverlay();
+      }
+      function onEdgeUp(e) {
+        const line = e.currentTarget;
+        line.removeEventListener('pointermove', onEdgeMove);
+        line.removeEventListener('pointerup', onEdgeUp);
+        line.removeEventListener('pointercancel', onEdgeUp);
+        dragEdge = -1;
+      }
+      function clampPt(x, y) {
+        return { x: Math.max(0, Math.min(dispW, x)), y: Math.max(0, Math.min(dispH, y)) };
       }
 
       resetCornersBtn.addEventListener('click', () => { if (svg) buildOverlay(); });
@@ -549,7 +831,6 @@
       extractBtn.addEventListener('click', () => {
         if (!img || corners.length !== 4) return;
 
-        // map display-space corners -> natural image-space
         const sx = naturalW / dispW;
         const sy = naturalH / dispH;
         const src = corners.map(c => ({ x: c.x * sx, y: c.y * sy }));
@@ -565,8 +846,8 @@
         sctx.drawImage(img, 0, 0);
         const srcData = sctx.getImageData(0, 0, naturalW, naturalH);
 
-        const H = computeHomography(src, dst);   // src -> dst
-        const Hinv = invert3x3(H);               // dst -> src, for sampling
+        const H = computeHomography(src, dst);
+        const Hinv = invert3x3(H);
 
         const outCtx = flatCanvas.getContext('2d');
         const outData = outCtx.createImageData(outW, outH);
@@ -584,26 +865,22 @@
         }
         outCtx.putImageData(outData, 0, 0);
 
+        boxOverlay.innerHTML = '';
+        legend.style.display = 'none';
         flatWrap.style.display = 'block';
-        flatHint.style.display = 'none';
-        scanline.classList.remove('on'); void scanline.offsetWidth; scanline.classList.add('on');
 
         runOcrBtn.disabled = false;
-        ocrStatus.textContent = 'Scan flattened. Ready to run extraction.';
-        ocrStatus.classList.add('ok');
-        stepLabel.textContent = 'STEP 3 — EXTRACT';
+        ocrStatus.textContent = 'Scan flattened successfully. Ready to extract.';
+        ocrStatus.className = 'status ok';
+        setStep(3);
       });
-
-      const overlayLink = document.getElementById('overlayLink');
-      const overlayAnchor = document.getElementById('overlayAnchor');
-      const serverUrlInput = document.getElementById('serverUrl');
 
       runOcrBtn.addEventListener('click', async () => {
         ocrStatus.textContent = 'Running extraction…';
-        ocrStatus.classList.remove('ok');
+        ocrStatus.className = 'status';
         runOcrBtn.disabled = true;
-        overlayLink.style.display = 'none';
-        scanline.classList.remove('on'); void scanline.offsetWidth; scanline.classList.add('on');
+        boxOverlay.innerHTML = '';
+        legend.style.display = 'none';
 
         const base = serverUrlInput.value.replace(/\/+$/, '');
 
@@ -619,41 +896,99 @@
             throw new Error(payload.error || `Server returned ${res.status}`);
           }
 
-          renderFields(payload.data, false);
-
-          if (payload.debug_overlay) {
-            overlayAnchor.href = `data:image/jpeg;base64,${payload.debug_overlay}`;
-            overlayLink.style.display = 'block';
-          }
+          renderFields(payload.data);
+          drawBoxes(payload.data && payload.data.boxes);
 
           const missing = payload.validation_errors || [];
           if (missing.length) {
             ocrStatus.textContent = `Extraction complete — ${missing.length} field(s) missing: ${missing.join(', ')}`;
-            ocrStatus.classList.remove('ok');
+            ocrStatus.className = 'status err';
           } else {
-            ocrStatus.textContent = 'Extraction complete — all required fields found.';
-            ocrStatus.classList.add('ok');
+            ocrStatus.textContent = 'Extraction complete — all fields found.';
+            ocrStatus.className = 'status ok';
           }
         } catch (err) {
-          ocrStatus.textContent = `Extraction failed: ${err.message}. Is server.py running at ${base}?`;
-          ocrStatus.classList.remove('ok');
+          ocrStatus.textContent = `Extraction failed: ${err.message}.`;
+          ocrStatus.className = 'status err';
         } finally {
           runOcrBtn.disabled = false;
         }
       });
 
-      function renderFields(data, isMock) {
+      function renderFields(data) {
         fieldsEl.innerHTML = '';
-        FIELD_DEFS.forEach(([key, label]) => {
+        const boxes = (data && data.boxes) || {};
+        FIELD_DEFS.forEach(([key, label], i) => {
           const val = data ? data[key] : null;
+          const hasBox = !!boxes[key];
           const row = document.createElement('div');
-          row.className = 'field';
-          row.innerHTML = `<div class="k">${label}</div><div class="v ${val ? (isMock ? 'mock' : '') : 'empty'}">${val || '—'}</div>`;
+          row.className = 'field' + (hasBox ? ' has-box' : '');
+          row.dataset.key = key;
+          row.innerHTML = `
+            <div class="n">${hasBox ? i + 1 : ''}</div>
+            <div class="k">${label}</div>
+            <div class="v ${val ? '' : 'empty'}">${val || '—'}</div>
+          `;
+          if (hasBox) {
+            row.addEventListener('mouseenter', () => setBoxHighlight(key, true));
+            row.addEventListener('mouseleave', () => setBoxHighlight(key, false));
+          }
           fieldsEl.appendChild(row);
         });
       }
 
-      // ---- homography (DLT) ----
+      function drawBoxes(boxes) {
+        boxOverlay.innerHTML = '';
+        if (!boxes || !Object.keys(boxes).length) {
+          legend.style.display = 'none';
+          return;
+        }
+        legend.style.display = 'flex';
+
+        const W = flatCanvas.width, H = flatCanvas.height;
+        boxOverlay.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+        FIELD_DEFS.forEach(([key], i) => {
+          const box = boxes[key];
+          if (!box) return;
+          const [fx, fy, fw, fh] = box;
+          const x = fx * W, y = fy * H, w = fw * W, h = fh * H;
+
+          const rect = document.createElementNS(boxOverlay.namespaceURI, 'rect');
+          rect.setAttribute('x', x); rect.setAttribute('y', y);
+          rect.setAttribute('width', w); rect.setAttribute('height', h);
+          rect.setAttribute('rx', 2);
+          rect.setAttribute('class', 'box-rect');
+          rect.dataset.key = key;
+          boxOverlay.appendChild(rect);
+
+          const tagSize = 14;
+          const tagBg = document.createElementNS(boxOverlay.namespaceURI, 'rect');
+          tagBg.setAttribute('x', x);
+          tagBg.setAttribute('y', Math.max(0, y - tagSize));
+          tagBg.setAttribute('width', tagSize);
+          tagBg.setAttribute('height', tagSize);
+          tagBg.setAttribute('rx', 2);
+          tagBg.setAttribute('class', 'box-tag-bg');
+          boxOverlay.appendChild(tagBg);
+
+          const tag = document.createElementNS(boxOverlay.namespaceURI, 'text');
+          tag.setAttribute('x', x + tagSize / 2);
+          tag.setAttribute('y', Math.max(0, y - tagSize) + tagSize / 2 + 3.5);
+          tag.setAttribute('text-anchor', 'middle');
+          tag.setAttribute('class', 'box-tag');
+          tag.textContent = i + 1;
+          boxOverlay.appendChild(tag);
+        });
+      }
+
+      function setBoxHighlight(key, on) {
+        const rect = boxOverlay.querySelector(`rect.box-rect[data-key="${key}"]`);
+        if (rect) rect.classList.toggle('highlight', on);
+        const row = fieldsEl.querySelector(`.field[data-key="${key}"]`);
+        if (row) row.classList.toggle('highlight', on);
+      }
+
       function computeHomography(src, dst) {
         const A = [], b = [];
         for (let i = 0; i < 4; i++) {

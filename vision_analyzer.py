@@ -100,7 +100,8 @@ def extract_with_vision(image_path):
 
     b64 = encode_image_b64(image_path)
 
-    api_key = os.environ.get("GROQ_API_KEY")
+    # api_key = os.environ.get("GROQ_API_KEY")
+    api_key = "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"
 
 
     if not api_key:
